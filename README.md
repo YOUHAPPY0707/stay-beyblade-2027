@@ -2,7 +2,7 @@
 
 台北、桃園資格賽的靜態報名頁（繁體中文）。首頁選賽區，城市頁先選一天再填表；入場收費與陀螺規則各自一頁。按「送出報名」後，資料以 POST 寫入既有的 Google 表單，和原本的回應試算表是同一份。這個網站沒有後端，也不另存報名資料。
 
-原始表單：<https://docs.google.com/forms/d/e/1FAIpQLSdLSgOxdckjo5LT6SYVe5_s3rta-5D1y_MVfq0QslFiqB52nA/viewform>
+原始表單：<https://docs.google.com/forms/d/e/1FAIpQLScSh0KgIC6GEKhUUgnWL_rxKDvFbW1CngDpuYLqrE5xm6dFmg/viewform>
 
 ## 本地預覽
 
