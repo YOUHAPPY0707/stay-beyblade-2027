@@ -1,0 +1,571 @@
+/* 2027 Stay 戰鬥陀螺雙城爭霸賽 signup.
+   Field IDs and option text are taken from the live Google Form
+   FB_PUBLIC_LOAD_DATA_ / data-answer-value (viewform).
+   Submissions POST to that form's formResponse. Nothing else is stored. */
+(function (factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) {
+    module.exports = api;
+  }
+  if (typeof document !== "undefined") {
+    window.StaySignup = api;
+    document.addEventListener("DOMContentLoaded", function () {
+      api.mount(document);
+    });
+  }
+})(function () {
+  const FORM_ACTION =
+    "https://docs.google.com/forms/d/e/1FAIpQLSdLSgOxdckjo5LT6SYVe5_s3rta-5D1y_MVfq0QslFiqB52nA/formResponse";
+
+  const FIELDS = {
+    sessions: "entry.1751303409",
+    party: "entry.1117640680",
+    competitors: "entry.1366922517",
+    names: "entry.1357118426",
+    contact: "entry.1109389202",
+    phone: "entry.1954806199",
+    confirm: "entry.877086558",
+    refund: "entry.1659494226",
+    line: "entry.924523986",
+    question: "entry.443565211",
+  };
+
+  const SESSIONS = [
+    "📅 台北賽區｜8場資格賽・第一場｜01/06（三）",
+    "📅 台北賽區｜8場資格賽・第二場｜01/13（三）",
+    "📅 台北賽區｜8場資格賽・第三場｜01/20（三）",
+    "📅 台北賽區｜8場資格賽・第四場｜01/27（三）",
+    "📅 台北賽區｜8場資格賽・第五場｜02/17（三）",
+    "📅 台北賽區｜8場資格賽・第六場｜02/24（三）",
+    "📅 台北賽區｜8場資格賽・第七場｜03/03（三）",
+    "📅 台北賽區｜8場資格賽・第八場｜03/10（三）",
+    "📅 桃園賽區｜8場資格賽・第一場｜01/08（五）",
+    "📅 桃園賽區｜8場資格賽・第二場｜01/15（五）",
+    "📅 桃園賽區｜8場資格賽・第三場｜01/29（五）",
+    "📅 桃園賽區｜8場資格賽・第四場｜02/12（五）",
+    "📅 桃園賽區｜8場資格賽・第五場｜02/19（五）",
+    "📅 桃園賽區｜8場資格賽・第六場｜02/26（五）",
+    "📅 桃園賽區｜8場資格賽・第七場｜03/05（五）",
+    "📅 桃園賽區｜8場資格賽・第八場｜03/12（五）",
+  ];
+
+  const CONFIRMATIONS = [
+    "我已閱讀並同意比賽規則",
+    "我了解需攜帶3顆不重複零件的官方正版陀螺。",
+    "我了解禁止使用盜版陀螺",
+    "我同意尊重裁判當下判決與活動規範",
+    "我了解活動期間需自行保管個人財物",
+  ];
+
+  const REFUND_VALUE = "好的,我知道了,謝謝";
+  const LINE_VALUE = "我會主動聯絡,謝謝";
+
+  const EXAMPLES = [
+    { adults: 1, kids: 1, infants: 0, competitors: 1, label: "1大1小・1人參賽" },
+    { adults: 1, kids: 1, infants: 0, competitors: 2, label: "1大1小・2人參賽" },
+    { adults: 2, kids: 1, infants: 0, competitors: 1, label: "2大1小・1人參賽" },
+    { adults: 2, kids: 1, infants: 0, competitors: 2, label: "2大1小・2人參賽" },
+    { adults: 3, kids: 1, infants: 0, competitors: 3, label: "3大1小・3人參賽" },
+  ];
+
+  function calcFee(adults, kids, competitors, infants) {
+    return 499 * competitors + 359 * (adults + kids - competitors) + 150 * infants;
+  }
+
+  function partyString(adults, kids, infants) {
+    if (infants > 0) return adults + "+" + kids + "+" + infants;
+    return adults + "+" + kids;
+  }
+
+  function countNames(text) {
+    const normalized = String(text || "").replace(/\r\n|\r|\n/g, "、");
+    if (!normalized.trim()) return 0;
+    return normalized
+      .split(/[,，、]+/)
+      .map(function (part) { return part.trim(); })
+      .filter(Boolean).length;
+  }
+
+  function normalizeNames(text) {
+    return String(text || "")
+      .replace(/\r\n|\r|\n/g, "、")
+      .replace(/(?:、){2,}/g, "、")
+      .trim();
+  }
+
+  function isTaiwanPhone(raw) {
+    const s = String(raw || "").trim().replace(/[\s\-().]/g, "");
+    if (!s) return false;
+    if (/^09\d{8}$/.test(s)) return true;
+    if (/^(\+886|886)9\d{8}$/.test(s)) return true;
+    if (/^0[2-8]\d{7,8}$/.test(s)) return true;
+    if (/^(\+886|886)[2-8]\d{7,8}$/.test(s)) return true;
+    return false;
+  }
+
+  function formatTWD(amount) {
+    return amount.toLocaleString("zh-TW") + "元";
+  }
+
+  function sessionMeta(value) {
+    const match = value.match(/・(第.+?場)｜(\d{2}\/\d{2}（.+）)$/);
+    if (!match) return { round: "", date: value };
+    return { round: match[1], date: match[2] };
+  }
+
+  function validate(state) {
+    const errors = [];
+    if (!state.sessions.length) {
+      errors.push({ field: "sessions", message: "請至少選擇一個場次。" });
+    }
+    ["adults", "kids", "infants", "competitors"].forEach(function (key) {
+      if (!Number.isInteger(state[key]) || state[key] < 0) {
+        errors.push({ field: key, message: "人數請填 0 以上的整數。" });
+      }
+    });
+    if (state.kids < 1) {
+      errors.push({
+        field: "kids",
+        message: "每組報名至少須有一位小孩同行，不開放純成人組合報名。",
+      });
+    }
+    if (state.competitors > state.adults + state.kids) {
+      errors.push({
+        field: "competitors",
+        message: "參賽人數不可超過大人＋小孩的人數。",
+      });
+    }
+    if (!String(state.contact || "").trim()) {
+      errors.push({ field: "contact", message: "請填寫聯絡人姓名。" });
+    }
+    if (!isTaiwanPhone(state.phone)) {
+      errors.push({
+        field: "phone",
+        message: "請輸入有效的台灣電話號碼，例如 0912345678 或 02-23456789。",
+      });
+    }
+    const missing = CONFIRMATIONS.filter(function (item) {
+      return state.confirmations.indexOf(item) === -1;
+    });
+    if (missing.length) {
+      errors.push({ field: "confirm", message: "請勾選全部活動確認事項。" });
+    }
+    if (!state.refund) {
+      errors.push({
+        field: "refund",
+        message: "請勾選「" + REFUND_VALUE + "」，確認已知悉無法退費與取消方式。",
+      });
+    }
+    if (!state.line) {
+      errors.push({
+        field: "line",
+        message: "請勾選「" + LINE_VALUE + "」，並加入官方 LINE。",
+      });
+    }
+    const nameCount = countNames(state.names);
+    return {
+      ok: errors.length === 0,
+      errors: errors,
+      nameMismatch: nameCount !== state.competitors,
+      nameCount: nameCount,
+    };
+  }
+
+  function buildFields(state) {
+    const pairs = [];
+    function push(name, value) {
+      pairs.push([name, value]);
+    }
+    SESSIONS.forEach(function (value) {
+      if (state.sessions.indexOf(value) !== -1) push(FIELDS.sessions, value);
+    });
+    push(FIELDS.sessions + "_sentinel", "");
+    push(FIELDS.party, partyString(state.adults, state.kids, state.infants));
+    push(FIELDS.competitors, String(state.competitors));
+    const names = normalizeNames(state.names);
+    if (names) push(FIELDS.names, names);
+    push(FIELDS.contact, String(state.contact || "").trim());
+    push(FIELDS.phone, String(state.phone || "").trim());
+    CONFIRMATIONS.forEach(function (value) {
+      if (state.confirmations.indexOf(value) !== -1) push(FIELDS.confirm, value);
+    });
+    push(FIELDS.confirm + "_sentinel", "");
+    if (state.refund) {
+      push(FIELDS.refund, REFUND_VALUE);
+      push(FIELDS.refund + "_sentinel", "");
+    }
+    if (state.line) {
+      push(FIELDS.line, LINE_VALUE);
+      push(FIELDS.line + "_sentinel", "");
+    }
+    const question = String(state.question || "").trim();
+    if (question) push(FIELDS.question, question);
+    const fbzx = state.fbzx || String(Math.floor(Math.random() * 9e15 + 1e15));
+    push("fvv", "1");
+    push("pageHistory", "0");
+    push("fbzx", fbzx);
+    push("partialResponse", '[null,null,"' + fbzx + '"]');
+    push("submissionTimestamp", "-1");
+    return pairs;
+  }
+
+  function submitToGoogle(pairs) {
+    return new Promise(function (resolve) {
+      const iframe = document.getElementById("gform-target");
+      let settled = false;
+      function finish() {
+        if (settled) return;
+        settled = true;
+        iframe.onload = null;
+        if (form.parentNode) form.parentNode.removeChild(form);
+        resolve();
+      }
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = FORM_ACTION;
+      form.target = "gform-target";
+      form.acceptCharset = "UTF-8";
+      form.enctype = "application/x-www-form-urlencoded";
+      pairs.forEach(function (pair) {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = pair[0];
+        input.value = pair[1];
+        form.appendChild(input);
+      });
+      document.body.appendChild(form);
+      form.submit();
+      iframe.onload = finish;
+      setTimeout(finish, 1600);
+    });
+  }
+
+  function readCount(root, id) {
+    const input = root.querySelector("#" + id);
+    const n = Math.floor(Number(input.value));
+    const clamped = Number.isFinite(n) ? Math.min(20, Math.max(0, n)) : 0;
+    input.value = String(clamped);
+    return clamped;
+  }
+
+  function collectState(root) {
+    return {
+      sessions: Array.prototype.map.call(
+        root.querySelectorAll('input[name="session"]:checked'),
+        function (el) { return el.value; }
+      ),
+      adults: readCount(root, "adults"),
+      kids: readCount(root, "kids"),
+      infants: readCount(root, "infants"),
+      competitors: readCount(root, "competitors"),
+      names: root.querySelector("#names").value,
+      contact: root.querySelector("#contact").value,
+      phone: root.querySelector("#phone").value,
+      question: root.querySelector("#question").value,
+      confirmations: Array.prototype.map.call(
+        root.querySelectorAll('input[name="confirm"]:checked'),
+        function (el) { return el.value; }
+      ),
+      refund: root.querySelector("#refund").checked,
+      line: root.querySelector("#line").checked,
+    };
+  }
+
+  function mount(doc) {
+    const root = doc;
+    renderSessions(root);
+    renderConfirmations(root);
+    renderExamples(root);
+
+    const form = root.querySelector("#signup-form");
+    let submitting = false;
+    let allowMismatch = false;
+
+    function refresh() {
+      const state = collectState(root);
+      paintFee(root, state);
+      paintNameHint(root, state);
+      paintSessionCount(root, state);
+    }
+
+    root.addEventListener("click", function (event) {
+      const step = event.target.closest("[data-step]");
+      if (step) {
+        const input = root.querySelector("#" + step.dataset.step);
+        const next = Math.min(20, Math.max(0, Number(input.value) + Number(step.dataset.dir)));
+        input.value = String(next);
+        refresh();
+        return;
+      }
+      const example = event.target.closest("[data-example]");
+      if (example) {
+        const sample = EXAMPLES[Number(example.dataset.example)];
+        ["adults", "kids", "infants", "competitors"].forEach(function (key) {
+          root.querySelector("#" + key).value = String(sample[key]);
+        });
+        refresh();
+      }
+    });
+
+    form.addEventListener("input", refresh);
+    form.addEventListener("change", refresh);
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (submitting) return;
+      const state = collectState(root);
+      const result = validate(state);
+      showErrors(root, result.errors);
+      if (!result.ok) {
+        const summary = root.querySelector("#form-errors");
+        summary.hidden = false;
+        summary.focus();
+        return;
+      }
+      if (result.nameMismatch && !allowMismatch) {
+        openNameWarn(root, result.nameCount, state.competitors);
+        return;
+      }
+      allowMismatch = false;
+      submitting = true;
+      const button = root.querySelector("#submit-btn");
+      button.disabled = true;
+      button.textContent = "送出中…";
+      api.submitToGoogle(buildFields(state)).then(function () {
+        submitting = false;
+        button.disabled = false;
+        button.textContent = "送出報名";
+        showSuccess(root, state);
+      });
+    });
+
+    const warn = root.querySelector("#name-warn");
+    warn.querySelector("[data-warn='back']").addEventListener("click", function () {
+      warn.close();
+      root.querySelector("#names").focus();
+    });
+    warn.querySelector("[data-warn='go']").addEventListener("click", function () {
+      warn.close();
+      allowMismatch = true;
+      form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+    });
+
+    root.querySelectorAll("[data-scroll]").forEach(function (el) {
+      el.addEventListener("click", function (event) {
+        const target = root.querySelector(el.getAttribute("href"));
+        if (!target) return;
+        event.preventDefault();
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+
+    root.querySelector("#success-back").addEventListener("click", function () {
+      root.querySelector("#success").hidden = true;
+      root.querySelector("#page").hidden = false;
+      root.querySelector("#dock").hidden = false;
+      root.querySelector("#signup").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    refresh();
+  }
+
+  function renderSessions(root) {
+    const taipei = root.querySelector("#sessions-taipei");
+    const taoyuan = root.querySelector("#sessions-taoyuan");
+    SESSIONS.forEach(function (value) {
+      const meta = sessionMeta(value);
+      const label = document.createElement("label");
+      label.className = "session";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.name = "session";
+      input.value = value;
+      const body = document.createElement("span");
+      body.className = "session-body";
+      const top = document.createElement("span");
+      top.className = "session-top";
+      const date = document.createElement("span");
+      date.className = "session-date";
+      date.textContent = meta.date;
+      const round = document.createElement("span");
+      round.className = "session-round";
+      round.textContent = meta.round;
+      top.append(date, round);
+      const exact = document.createElement("span");
+      exact.className = "session-exact";
+      exact.textContent = value;
+      body.append(top, exact);
+      label.append(input, body);
+      (value.indexOf("桃園") !== -1 ? taoyuan : taipei).appendChild(label);
+    });
+  }
+
+  function renderConfirmations(root) {
+    const list = root.querySelector("#confirm-list");
+    CONFIRMATIONS.forEach(function (value) {
+      const label = document.createElement("label");
+      label.className = "check";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.name = "confirm";
+      input.value = value;
+      const text = document.createElement("span");
+      text.textContent = value;
+      label.append(input, text);
+      list.appendChild(label);
+    });
+  }
+
+  function renderExamples(root) {
+    const box = root.querySelector("#examples");
+    EXAMPLES.forEach(function (sample, index) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "chip";
+      button.dataset.example = String(index);
+      button.textContent = sample.label;
+      box.appendChild(button);
+    });
+  }
+
+  function paintFee(root, state) {
+    const partyEl = root.querySelector("#party-string");
+    if (partyEl) partyEl.textContent = partyString(state.adults, state.kids, state.infants);
+    const companion = state.adults + state.kids - state.competitors;
+    const quoteOk = state.kids >= 1 && companion >= 0;
+    const total = quoteOk ? calcFee(state.adults, state.kids, state.competitors, state.infants) : null;
+    const totalEl = root.querySelector("#fee-total");
+    const note = root.querySelector("#fee-note");
+    const lines = root.querySelector("#fee-lines");
+    totalEl.textContent = total === null ? "—" : formatTWD(total);
+    if (!quoteOk && state.kids < 1) {
+      note.textContent = "至少要有一位小孩同行，才能試算可報名的費用。";
+    } else if (!quoteOk) {
+      note.textContent = "參賽人數不可超過大人＋小孩，請調整人數後再看費用。";
+    } else if (state.sessions.length > 1) {
+      note.textContent = "已選 " + state.sessions.length + " 場。參賽費用為每場計算（499元／人／場）。上方為單一場次預估。預估費用，以現場為準。";
+    } else {
+      note.textContent = "預估費用，以現場為準。";
+    }
+    lines.replaceChildren();
+    const dock = root.querySelector("#dock-total");
+    if (dock) dock.textContent = total === null ? "—" : formatTWD(total);
+    if (total === null) return;
+    [
+      ["參賽者", state.competitors, 499],
+      ["未參賽同行者", companion, 359],
+      ["未滿1歲嬰兒", state.infants, 150],
+    ].forEach(function (row) {
+      const li = document.createElement("li");
+      li.textContent = row[0] + " " + row[1] + " 人 × " + row[2] + "元 = " + formatTWD(row[1] * row[2]);
+      lines.appendChild(li);
+    });
+  }
+
+  function paintNameHint(root, state) {
+    const count = countNames(state.names);
+    const hint = root.querySelector("#name-hint");
+    hint.textContent = "目前辨識 " + count + " 位姓名。";
+    const warn = root.querySelector("#name-warn-inline");
+    if (count !== state.competitors) {
+      warn.hidden = false;
+      warn.textContent = "已辨識 " + count + " 位姓名，與參賽人數 " + state.competitors + " 不同。多位請用頓號、逗號或換行分隔。";
+    } else {
+      warn.hidden = true;
+      warn.textContent = "";
+    }
+  }
+
+  function paintSessionCount(root, state) {
+    root.querySelector("#session-count").textContent = "已選 " + state.sessions.length + " 場（可複選）";
+  }
+
+  function showErrors(root, errors) {
+    const summary = root.querySelector("#form-errors");
+    summary.innerHTML = "";
+    root.querySelectorAll("[aria-invalid='true']").forEach(function (el) {
+      el.removeAttribute("aria-invalid");
+    });
+    root.querySelectorAll(".field-error").forEach(function (el) {
+      el.hidden = true;
+      el.textContent = "";
+    });
+    if (!errors.length) {
+      summary.hidden = true;
+      return;
+    }
+    const title = document.createElement("p");
+    title.textContent = "還有項目需要確認：";
+    const list = document.createElement("ul");
+    errors.forEach(function (error) {
+      const li = document.createElement("li");
+      li.textContent = error.message;
+      list.appendChild(li);
+      const slot = root.querySelector('[data-error="' + error.field + '"]');
+      if (slot) {
+        slot.hidden = false;
+        slot.textContent = error.message;
+      }
+      const field = root.querySelector("#" + error.field) || root.querySelector('[data-field="' + error.field + '"]');
+      if (field) field.setAttribute("aria-invalid", "true");
+    });
+    summary.append(title, list);
+    summary.hidden = false;
+  }
+
+  function openNameWarn(root, nameCount, competitors) {
+    const dialog = root.querySelector("#name-warn");
+    root.querySelector("#name-warn-copy").textContent =
+      "參賽者姓名辨識到 " + nameCount + " 位，參賽人數為 " + competitors + "。請確認是否仍要送出。";
+    if (typeof dialog.showModal === "function") dialog.showModal();
+  }
+
+  function showSuccess(root, state) {
+    const box = root.querySelector("#success");
+    const summary = root.querySelector("#success-summary");
+    summary.innerHTML = "";
+    const items = [
+      ["場次", state.sessions.map(sessionMeta).map(function (meta) { return meta.date + " " + meta.round; }).join("、")],
+      ["同行人數", partyString(state.adults, state.kids, state.infants)],
+      ["參賽人數", String(state.competitors)],
+      ["單場預估", state.kids >= 1 && state.competitors <= state.adults + state.kids
+        ? formatTWD(calcFee(state.adults, state.kids, state.competitors, state.infants))
+        : "—"],
+    ];
+    items.forEach(function (item) {
+      const li = document.createElement("li");
+      const strong = document.createElement("strong");
+      strong.textContent = item[0];
+      li.append(strong, document.createTextNode("　" + item[1]));
+      summary.appendChild(li);
+    });
+    root.querySelector("#page").hidden = true;
+    root.querySelector("#dock").hidden = true;
+    box.hidden = false;
+    box.scrollTop = 0;
+    const line = box.querySelector(".btn-line");
+    if (line) line.focus();
+  }
+
+  const api = {
+    FORM_ACTION: FORM_ACTION,
+    FIELDS: FIELDS,
+    SESSIONS: SESSIONS,
+    CONFIRMATIONS: CONFIRMATIONS,
+    REFUND_VALUE: REFUND_VALUE,
+    LINE_VALUE: LINE_VALUE,
+    EXAMPLES: EXAMPLES,
+    calcFee: calcFee,
+    partyString: partyString,
+    countNames: countNames,
+    normalizeNames: normalizeNames,
+    isTaiwanPhone: isTaiwanPhone,
+    formatTWD: formatTWD,
+    sessionMeta: sessionMeta,
+    validate: validate,
+    buildFields: buildFields,
+    submitToGoogle: submitToGoogle,
+    mount: mount,
+  };
+  return api;
+});
