@@ -389,6 +389,38 @@
       root.querySelector("#signup").scrollIntoView({ behavior: "smooth", block: "start" });
     });
 
+    const copyBtn = root.querySelector("#copy-amount");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        const value = copyBtn.dataset.amount || "";
+        if (!value) return;
+        const done = function () {
+          copyBtn.textContent = "已複製";
+          setTimeout(function () { copyBtn.textContent = "複製金額"; }, 1600);
+        };
+        const fallbackCopy = function (text) {
+          const area = document.createElement("textarea");
+          area.value = text;
+          area.setAttribute("readonly", "");
+          area.style.position = "fixed";
+          area.style.left = "-9999px";
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand("copy");
+          document.body.removeChild(area);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(value).then(done).catch(function () {
+            fallbackCopy(value);
+            done();
+          });
+        } else {
+          fallbackCopy(value);
+          done();
+        }
+      });
+    }
+
     refresh();
   }
 
@@ -571,12 +603,21 @@
       li.append(strong, document.createTextNode("　" + item[1]));
       summary.appendChild(li);
     });
+    const payable = state.kids >= 1 && state.competitors <= state.adults + state.kids
+      ? calcFee(state.adults, state.kids, state.competitors, state.infants)
+      : null;
+    const amountEl = box.querySelector("#pay-amount");
+    const copyBtn = box.querySelector("#copy-amount");
+    if (amountEl) amountEl.textContent = payable === null ? "—" : "NT$" + payable.toLocaleString("zh-TW");
+    if (copyBtn) {
+      copyBtn.dataset.amount = payable === null ? "" : String(payable);
+      copyBtn.disabled = payable === null;
+      copyBtn.textContent = "複製金額";
+    }
     root.querySelector("#page").hidden = true;
     root.querySelector("#dock").hidden = true;
     box.hidden = false;
-    box.scrollTop = 0;
-    const line = box.querySelector(".btn-line");
-    if (line) line.focus();
+    window.scrollTo(0, 0);
   }
 
   const api = {

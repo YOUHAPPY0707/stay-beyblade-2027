@@ -86,6 +86,10 @@ assert(!taipeiHtml.includes("付費停車場"), "taipei does not invent parking"
 assert(taoyuanHtml.includes('data-city="taoyuan"') && taoyuanHtml.includes("桃園市桃園區經國二路85號3樓"), "taoyuan venue");
 assert(taoyuanHtml.includes("對面設有付費停車場"), "taoyuan parking");
 assert(taipeiHtml.includes('content="台北賽區｜2027 Stay 戰鬥陀螺雙城爭霸賽"'), "taipei og title");
+assert(taipeiHtml.includes("line@stay2018") && taipeiHtml.includes("加入 LINE @stay2018"), "taipei line account");
+assert(taipeiHtml.includes("https://line.me/R/ti/p/@stay2018"), "taipei line url");
+assert(!taipeiHtml.includes("stay2022") && !taipeiHtml.includes("lin.ee/I23cCGm"), "taipei does not use taoyuan line");
+assert(taoyuanHtml.includes("line@stay2022") && taoyuanHtml.includes("加入 LINE @stay2022") && taoyuanHtml.includes("https://lin.ee/I23cCGm"), "taoyuan line account");
 assert(taoyuanHtml.includes('content="桃園賽區｜2027 Stay 戰鬥陀螺雙城爭霸賽"'), "taoyuan og title");
 
 const fees = [

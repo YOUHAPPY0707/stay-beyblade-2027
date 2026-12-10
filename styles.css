@@ -493,6 +493,24 @@ textarea { min-height: 96px; resize: vertical; }
 .success-card { width: min(560px, 100%); margin: 0 auto; }
 .success h2 { font-size: 2rem; }
 .success ol { padding-left: 1.2rem; }
+.pay-box {
+  margin: 12px 0;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(246, 196, 83, 0.55);
+  background: rgba(246, 196, 83, 0.1);
+  text-align: center;
+}
+.pay-label { margin: 0; font-weight: 800; }
+.pay-amount {
+  margin: 4px 0 10px;
+  font-family: var(--display);
+  font-size: clamp(2.2rem, 10vw, 3rem);
+  color: var(--gold);
+  line-height: 1;
+}
+.pay-steps { text-align: left; margin: 8px 0 12px; }
+.btn-pay { font-size: 1.12rem; min-height: 54px; }
 .ghost-frame {
   position: absolute;
   width: 0;
