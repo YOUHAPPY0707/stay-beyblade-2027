@@ -60,6 +60,28 @@
   const REFUND_VALUE = "好的,我知道了,謝謝";
   const LINE_VALUE = "我會主動聯絡,謝謝";
 
+  /* Published Google Sheet CSV for the 「名額」 tab. Leave empty until the URL is known. */
+  const CAPACITY_CSV_URL = "";
+
+  const SESSION_KEYS = {
+    "📅 台北賽區｜8場資格賽・第一場｜01/06（三）": "TPE-0106",
+    "📅 台北賽區｜8場資格賽・第二場｜01/13（三）": "TPE-0113",
+    "📅 台北賽區｜8場資格賽・第三場｜01/20（三）": "TPE-0120",
+    "📅 台北賽區｜8場資格賽・第四場｜01/27（三）": "TPE-0127",
+    "📅 台北賽區｜8場資格賽・第五場｜02/17（三）": "TPE-0217",
+    "📅 台北賽區｜8場資格賽・第六場｜02/24（三）": "TPE-0224",
+    "📅 台北賽區｜8場資格賽・第七場｜03/03（三）": "TPE-0303",
+    "📅 台北賽區｜8場資格賽・第八場｜03/10（三）": "TPE-0310",
+    "📅 桃園賽區｜8場資格賽・第一場｜01/08（五）": "TYN-0108",
+    "📅 桃園賽區｜8場資格賽・第二場｜01/15（五）": "TYN-0115",
+    "📅 桃園賽區｜8場資格賽・第三場｜01/29（五）": "TYN-0129",
+    "📅 桃園賽區｜8場資格賽・第四場｜02/12（五）": "TYN-0212",
+    "📅 桃園賽區｜8場資格賽・第五場｜02/19（五）": "TYN-0219",
+    "📅 桃園賽區｜8場資格賽・第六場｜02/26（五）": "TYN-0226",
+    "📅 桃園賽區｜8場資格賽・第七場｜03/05（五）": "TYN-0305",
+    "📅 桃園賽區｜8場資格賽・第八場｜03/12（五）": "TYN-0312",
+  };
+
   const EXAMPLES = [
     { adults: 1, kids: 1, infants: 0, competitors: 1, label: "1大1小・1人參賽" },
     { adults: 1, kids: 1, infants: 0, competitors: 2, label: "1大1小・2人參賽" },
@@ -111,6 +133,166 @@
     const match = value.match(/・(第.+?場)｜(\d{2}\/\d{2}（.+）)$/);
     if (!match) return { round: "", date: value };
     return { round: match[1], date: match[2] };
+  }
+
+  function sessionKey(value) {
+    if (SESSION_KEYS[value]) return SESSION_KEYS[value];
+    const found = String(value || "").match(/(\d{2})\/(\d{2})/);
+    if (!found) return "";
+    const prefix = value.indexOf("桃園") !== -1 ? "TYN" : value.indexOf("台北") !== -1 ? "TPE" : "";
+    return prefix ? prefix + "-" + found[1] + found[2] : "";
+  }
+
+  function pad2(part) {
+    const text = String(part);
+    return text.length === 1 ? "0" + text : text;
+  }
+
+  function normalizeMmdd(value) {
+    const text = String(value || "").trim();
+    const iso = text.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+    if (iso) return pad2(iso[2]) + "/" + pad2(iso[3]);
+    const md = text.match(/(\d{1,2})\s*[\/\-月.]\s*(\d{1,2})/);
+    if (md) return pad2(md[1]) + "/" + pad2(md[2]);
+    return "";
+  }
+
+  function splitCsvLine(line) {
+    const out = [];
+    let cur = "";
+    let quoted = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (quoted && line[i + 1] === '"') {
+          cur += '"';
+          i += 1;
+        } else {
+          quoted = !quoted;
+        }
+      } else if (ch === "," && !quoted) {
+        out.push(cur);
+        cur = "";
+      } else {
+        cur += ch;
+      }
+    }
+    out.push(cur);
+    return out;
+  }
+
+  function parseCapacityCsv(text) {
+    const lines = String(text || "").replace(/^\uFEFF/, "").trim().split(/\r?\n/).filter(function (line) {
+      return line.trim();
+    });
+    if (lines.length < 2) return [];
+    const headers = splitCsvLine(lines[0]).map(function (header) { return header.trim(); });
+    return lines.slice(1).map(function (line) {
+      const cols = splitCsvLine(line);
+      const row = {};
+      headers.forEach(function (header, index) {
+        row[header] = (cols[index] || "").trim();
+      });
+      return row;
+    });
+  }
+
+  function sameCity(sessionValue, row) {
+    const city = String(row["城市"] || "").trim();
+    if (sessionValue.indexOf("台北") !== -1) return city.indexOf("台北") !== -1 || /^tpe/i.test(city);
+    if (sessionValue.indexOf("桃園") !== -1) return city.indexOf("桃園") !== -1 || /^tyn/i.test(city);
+    return false;
+  }
+
+  function remainingFor(rows, sessionValue) {
+    if (!rows || !sessionValue) return null;
+    const key = sessionKey(sessionValue);
+    let row = null;
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i].key || "").trim() === key) {
+        row = rows[i];
+        break;
+      }
+    }
+    if (!row) {
+      const mmdd = normalizeMmdd((String(sessionValue).match(/\d{2}\/\d{2}/) || [""])[0]);
+      for (let i = 0; i < rows.length; i++) {
+        if (mmdd && sameCity(sessionValue, rows[i]) && normalizeMmdd(rows[i]["日期"]) === mmdd) {
+          row = rows[i];
+          break;
+        }
+      }
+    }
+    if (!row || row["剩餘名額"] === undefined || String(row["剩餘名額"]).trim() === "") return null;
+    const count = Number(String(row["剩餘名額"]).replace(/,/g, ""));
+    return Number.isFinite(count) ? count : null;
+  }
+
+  function capacityBlock(rows, sessionValue, competitors) {
+    if (!rows) return null;
+    const left = remainingFor(rows, sessionValue);
+    if (left === null || competitors <= left) return null;
+    return { left: left, competitors: competitors };
+  }
+
+  function capacityMessage(block) {
+    if (!block) return "";
+    if (block.left <= 0) return "此場次已額滿，請改選其他場次。";
+    return "此場次剩下 " + block.left + " 位，您填的參賽人數是 " + block.competitors + " 位，已超過剩餘名額。";
+  }
+
+  function fetchCapacity() {
+    const url = String(CAPACITY_CSV_URL || "").trim();
+    if (!url) {
+      console.warn("名額表網址未設定，場次不顯示剩餘名額。");
+      return Promise.resolve(null);
+    }
+    const bust = (url.indexOf("?") === -1 ? "?" : "&") + "t=" + Date.now();
+    return fetch(url + bust, { cache: "no-store" }).then(function (response) {
+      if (!response.ok) throw new Error("名額表讀取失敗 " + response.status);
+      return response.text();
+    }).then(parseCapacityCsv).catch(function (error) {
+      console.error("名額表無法讀取，不限制報名。", error);
+      return null;
+    });
+  }
+
+  function applyCapacity(root, rows) {
+    const cards = root.querySelectorAll("#session-list .date-card");
+    Array.prototype.forEach.call(cards, function (label) {
+      const input = label.querySelector('input[name="session"]');
+      let seat = label.querySelector(".seat-left");
+      if (!seat) {
+        seat = document.createElement("span");
+        seat.className = "seat-left";
+        label.querySelector(".session-body").appendChild(seat);
+      }
+      if (!rows) {
+        input.disabled = false;
+        label.classList.remove("is-full");
+        seat.textContent = "";
+        return;
+      }
+      const left = remainingFor(rows, input.value);
+      if (left !== null && left <= 0) {
+        if (input.checked) input.checked = false;
+        input.disabled = true;
+        label.classList.add("is-full");
+        seat.textContent = "額滿";
+      } else if (left !== null) {
+        input.disabled = false;
+        label.classList.remove("is-full");
+        seat.textContent = "剩 " + left + " 位";
+      } else {
+        input.disabled = false;
+        label.classList.remove("is-full");
+        seat.textContent = "";
+      }
+    });
+    if (rows && !root.querySelector('input[name="session"]:checked')) {
+      const details = root.querySelector("#signup-details");
+      if (details) details.hidden = true;
+    }
   }
 
   function validate(state) {
@@ -353,12 +535,29 @@
       submitting = true;
       const button = root.querySelector("#submit-btn");
       button.disabled = true;
-      button.textContent = "送出中…";
-      api.submitToGoogle(buildFields(state)).then(function () {
-        submitting = false;
-        button.disabled = false;
-        button.textContent = "送出報名";
-        showSuccess(root, state);
+      button.textContent = "確認名額…";
+      fetchCapacity().then(function (rows) {
+        applyCapacity(root, rows);
+        const block = state.sessions.length ? capacityBlock(rows, state.sessions[0], state.competitors) : null;
+        if (block) {
+          submitting = false;
+          button.disabled = false;
+          button.textContent = "送出報名";
+          showErrors(root, [{ field: "sessions", message: capacityMessage(block) }]);
+          const summary = root.querySelector("#form-errors");
+          if (summary) {
+            summary.hidden = false;
+            summary.focus();
+          }
+          return;
+        }
+        button.textContent = "送出中…";
+        return api.submitToGoogle(buildFields(state)).then(function () {
+          submitting = false;
+          button.disabled = false;
+          button.textContent = "送出報名";
+          showSuccess(root, state);
+        });
       });
     });
 
@@ -422,6 +621,9 @@
     }
 
     refresh();
+    fetchCapacity().then(function (rows) {
+      applyCapacity(root, rows);
+    });
   }
 
   function renderSessions(root) {
@@ -447,11 +649,13 @@
       const round = document.createElement("span");
       round.className = "session-round";
       round.textContent = meta.round;
+      const seat = document.createElement("span");
+      seat.className = "seat-left";
       top.append(date, round);
       const exact = document.createElement("span");
       exact.className = "session-exact";
       exact.textContent = value;
-      body.append(top, exact);
+      body.append(top, seat, exact);
       label.append(input, body);
       list.appendChild(label);
     });
@@ -624,6 +828,13 @@
     FORM_ACTION: FORM_ACTION,
     FIELDS: FIELDS,
     SESSIONS: SESSIONS,
+    SESSION_KEYS: SESSION_KEYS,
+    CAPACITY_CSV_URL: CAPACITY_CSV_URL,
+    sessionKey: sessionKey,
+    parseCapacityCsv: parseCapacityCsv,
+    remainingFor: remainingFor,
+    capacityBlock: capacityBlock,
+    capacityMessage: capacityMessage,
     CONFIRMATIONS: CONFIRMATIONS,
     REFUND_VALUE: REFUND_VALUE,
     LINE_VALUE: LINE_VALUE,

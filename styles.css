@@ -755,6 +755,15 @@ body.theme-taoyuan {
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
+.date-card .seat-left { display: block; margin-top: 4px; font-size: 0.86rem; font-weight: 800; color: var(--gold); }
+.date-card.is-full {
+  opacity: 0.48;
+  filter: grayscale(0.85);
+  cursor: not-allowed;
+  background: rgba(255, 255, 255, 0.03);
+}
+.date-card.is-full .seat-left { color: var(--muted); }
+.date-card.is-full input { pointer-events: none; }
 .date-card:has(input:checked) {
   border-color: var(--accent, var(--gold));
   background: color-mix(in srgb, var(--accent, var(--gold)) 24%, transparent);
