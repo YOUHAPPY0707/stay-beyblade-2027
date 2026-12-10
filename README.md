@@ -1,6 +1,6 @@
 # 2027 Stay 戰鬥陀螺雙城爭霸賽 報名網站
 
-台北、桃園資格賽的靜態報名頁（繁體中文）。按「送出報名」後，資料以 POST 寫入既有的 Google 表單，和原本的回應試算表是同一份。這個網站沒有後端，也不另存報名資料。
+台北、桃園資格賽的靜態報名頁（繁體中文）。首頁選賽區，城市頁先選一天再填表；入場收費與陀螺規則各自一頁。按「送出報名」後，資料以 POST 寫入既有的 Google 表單，和原本的回應試算表是同一份。這個網站沒有後端，也不另存報名資料。
 
 原始表單：<https://docs.google.com/forms/d/e/1FAIpQLSdLSgOxdckjo5LT6SYVe5_s3rta-5D1y_MVfq0QslFiqB52nA/viewform>
 
@@ -31,7 +31,11 @@ node scripts/verify-form-mapping.js
 
 完成後的網址：
 
-<https://youhappy0707.github.io/stay-beyblade-2027/>
+- 首頁 <https://youhappy0707.github.io/stay-beyblade-2027/>
+- 台北賽區 <https://youhappy0707.github.io/stay-beyblade-2027/taipei/>
+- 桃園賽區 <https://youhappy0707.github.io/stay-beyblade-2027/taoyuan/>
+- 入場收費 <https://youhappy0707.github.io/stay-beyblade-2027/fees/>
+- 陀螺規則 <https://youhappy0707.github.io/stay-beyblade-2027/rules/>
 
 如果這個倉庫不能用 GitHub Actions 部署，改成從分支發布也可以，因為 `index.html` 就在根目錄，而且已放上 `.nojekyll`：
 
@@ -45,7 +49,7 @@ node scripts/verify-form-mapping.js
 
 | 題目 | entry | 原表單必填 |
 | --- | --- | --- |
-| 我要報名的場次（16 場複選） | `entry.1751303409` | 是 |
+| 我要報名的場次（原表單 16 場複選；城市頁一次送出其中一場） | `entry.1751303409` | 是 |
 | 同行人數（大人+小孩，有嬰兒時再加一段） | `entry.1117640680` | 是 |
 | 參賽人數 | `entry.1366922517` | 否 |
 | 參賽者姓名或綽號 | `entry.1357118426` | 否 |
@@ -58,7 +62,7 @@ node scripts/verify-form-mapping.js
 
 同行人數送出範例：`2+1`、`2+1+1`、`1+2+1`。沒有嬰兒時不附第三段。
 
-單場試算：`499×參賽人數 + 359×（大人+小孩−參賽人數）+ 150×嬰兒`。頁面標示「預估費用，以現場為準」。勾選多場時，畫面上的金額仍是單一場次，因為表單費用是「每人／場」。
+單場試算：`499×參賽人數 + 359×（大人+小孩−參賽人數）+ 150×嬰兒`。頁面標示「預估費用，以現場為準」。城市頁一次報名一場。
 
 ## 沒有做成輸入欄的項目
 

@@ -271,8 +271,19 @@
     };
   }
 
+  function sessionsForCity(city) {
+    if (city === "taipei") {
+      return SESSIONS.filter(function (value) { return value.indexOf("台北") !== -1; });
+    }
+    if (city === "taoyuan") {
+      return SESSIONS.filter(function (value) { return value.indexOf("桃園") !== -1; });
+    }
+    return SESSIONS.slice();
+  }
+
   function mount(doc) {
     const root = doc;
+    if (!root.querySelector("#signup-form")) return;
     renderSessions(root);
     renderConfirmations(root);
     renderExamples(root);
@@ -308,7 +319,19 @@
     });
 
     form.addEventListener("input", refresh);
-    form.addEventListener("change", refresh);
+    form.addEventListener("change", function (event) {
+      refresh();
+      if (!event.target || event.target.name !== "session") return;
+      const details = root.querySelector("#signup-details");
+      const wasHidden = details && details.hidden;
+      if (details) details.hidden = false;
+      const picked = root.querySelector("#picked-session");
+      if (picked) {
+        const meta = sessionMeta(event.target.value);
+        picked.textContent = meta.date + "　" + meta.round;
+      }
+      if (wasHidden && details) details.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
 
     form.addEventListener("submit", function (event) {
       event.preventDefault();
@@ -370,16 +393,18 @@
   }
 
   function renderSessions(root) {
-    const taipei = root.querySelector("#sessions-taipei");
-    const taoyuan = root.querySelector("#sessions-taoyuan");
-    SESSIONS.forEach(function (value) {
+    const list = root.querySelector("#session-list");
+    if (!list) return;
+    const city = root.body && root.body.dataset.city;
+    sessionsForCity(city).forEach(function (value) {
       const meta = sessionMeta(value);
       const label = document.createElement("label");
-      label.className = "session";
+      label.className = "date-card";
       const input = document.createElement("input");
-      input.type = "checkbox";
+      input.type = "radio";
       input.name = "session";
       input.value = value;
+      input.setAttribute("aria-label", value);
       const body = document.createElement("span");
       body.className = "session-body";
       const top = document.createElement("span");
@@ -396,7 +421,7 @@
       exact.textContent = value;
       body.append(top, exact);
       label.append(input, body);
-      (value.indexOf("桃園") !== -1 ? taoyuan : taipei).appendChild(label);
+      list.appendChild(label);
     });
   }
 
@@ -477,7 +502,14 @@
   }
 
   function paintSessionCount(root, state) {
-    root.querySelector("#session-count").textContent = "已選 " + state.sessions.length + " 場（可複選）";
+    const countEl = root.querySelector("#session-count");
+    if (!countEl) return;
+    if (!state.sessions.length) {
+      countEl.textContent = "請先點選一天。";
+      return;
+    }
+    const meta = sessionMeta(state.sessions[0]);
+    countEl.textContent = "這場：" + meta.date + " " + meta.round;
   }
 
   function showErrors(root, errors) {
@@ -562,6 +594,7 @@
     isTaiwanPhone: isTaiwanPhone,
     formatTWD: formatTWD,
     sessionMeta: sessionMeta,
+    sessionsForCity: sessionsForCity,
     validate: validate,
     buildFields: buildFields,
     submitToGoogle: submitToGoogle,
