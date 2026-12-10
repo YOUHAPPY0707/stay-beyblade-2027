@@ -6,7 +6,17 @@ const path = require("path");
 const api = require("../app.js");
 
 const root = path.join(__dirname, "..");
-const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const html = [
+  "index.html",
+  "taipei/index.html",
+  "taoyuan/index.html",
+  "fees/index.html",
+  "rules/index.html",
+  "app.js",
+].map((file) => fs.readFileSync(path.join(root, file), "utf8")).join("\n");
+const taipeiHtml = fs.readFileSync(path.join(root, "taipei/index.html"), "utf8");
+const taoyuanHtml = fs.readFileSync(path.join(root, "taoyuan/index.html"), "utf8");
+const homeHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
 let failed = 0;
 function assert(cond, message) {
@@ -64,6 +74,19 @@ assert(api.FIELDS.confirm === "entry.877086558", "confirm entry");
 assert(api.FIELDS.refund === "entry.1659494226", "refund entry");
 assert(api.FIELDS.line === "entry.924523986", "line entry");
 assert(api.FIELDS.question === "entry.443565211", "question entry");
+assert(api.sessionsForCity("taipei").length === 8, "taipei count");
+assert(api.sessionsForCity("taoyuan").length === 8, "taoyuan count");
+assert(api.sessionsForCity("taipei").every((value) => value.includes("台北") && !value.includes("桃園")), "taipei only");
+assert(api.sessionsForCity("taoyuan").every((value) => value.includes("桃園") && !value.includes("台北")), "taoyuan only");
+assert(homeHtml.includes("台北賽區") && homeHtml.includes(">台北<") && homeHtml.includes(">桃園<"), "home buttons");
+assert(homeHtml.includes("入場收費") && homeHtml.includes("陀螺規則"), "home nav");
+assert(!homeHtml.includes("signup-form"), "home has no form");
+assert(taipeiHtml.includes('data-city="taipei"') && taipeiHtml.includes("台北市松山區健康路305號"), "taipei venue");
+assert(!taipeiHtml.includes("付費停車場"), "taipei does not invent parking");
+assert(taoyuanHtml.includes('data-city="taoyuan"') && taoyuanHtml.includes("桃園市桃園區經國二路85號3樓"), "taoyuan venue");
+assert(taoyuanHtml.includes("對面設有付費停車場"), "taoyuan parking");
+assert(taipeiHtml.includes('content="台北賽區｜2027 Stay 戰鬥陀螺雙城爭霸賽"'), "taipei og title");
+assert(taoyuanHtml.includes('content="桃園賽區｜2027 Stay 戰鬥陀螺雙城爭霸賽"'), "taoyuan og title");
 
 const fees = [
   [1, 1, 1, 0, 858],
