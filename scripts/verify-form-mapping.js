@@ -248,6 +248,25 @@ function valuesFrom(list, name) {
   assert(html.includes(phrase), "missing copy: " + phrase);
 });
 
+const mockCsv = fs.readFileSync(path.join(root, "fixtures/capacity-mock.csv"), "utf8");
+const mockRows = api.parseCapacityCsv(mockCsv);
+const tpe0106 = api.SESSIONS[0];
+const tpe0113 = api.SESSIONS[1];
+const tyn0108 = api.SESSIONS[8];
+const tyn0115 = api.SESSIONS[9];
+assert(api.CAPACITY_CSV_URL === "", "capacity url stays empty until the sheet is published");
+assert(api.sessionKey(tpe0106) === "TPE-0106", "taipei key");
+assert(api.sessionKey(tyn0108) === "TYN-0108", "taoyuan key");
+assert(api.remainingFor(mockRows, tpe0106) === 0, "mock full session");
+assert(api.remainingFor(mockRows, tpe0113) === 3, "mock fallback city and date");
+assert(api.remainingFor(mockRows, tyn0108) === 0, "taoyuan full");
+assert(api.remainingFor(mockRows, tyn0115) === 3, "taoyuan three left");
+assert(api.capacityBlock(mockRows, tpe0106, 1) && api.capacityMessage(api.capacityBlock(mockRows, tpe0106, 1)).indexOf("額滿") !== -1, "block full");
+assert(api.capacityBlock(mockRows, tpe0113, 4).left === 3, "block over remaining");
+assert(api.capacityBlock(mockRows, tpe0113, 3) === null, "allow equal to remaining");
+assert(api.capacityBlock(null, tpe0106, 16) === null, "fetch failure does not block");
+assert(html.indexOf("每場限 16 位參賽者，額滿即關閉") !== -1, "capacity note");
+
 assert(fs.existsSync(path.join(root, "og.png")), "og image");
 assert(fs.existsSync(path.join(root, ".github/workflows/pages.yml")), "pages workflow");
 assert(html.includes('property="og:image"'), "og tag");
