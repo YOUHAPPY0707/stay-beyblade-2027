@@ -15,7 +15,7 @@
   }
 })(function () {
   const FORM_ACTION =
-    "https://docs.google.com/forms/d/e/1FAIpQLSdLSgOxdckjo5LT6SYVe5_s3rta-5D1y_MVfq0QslFiqB52nA/formResponse";
+    "https://docs.google.com/forms/d/e/1FAIpQLScSh0KgIC6GEKhUUgnWL_rxKDvFbW1CngDpuYLqrE5xm6dFmg/formResponse";
 
   const FIELDS = {
     sessions: "entry.1751303409",

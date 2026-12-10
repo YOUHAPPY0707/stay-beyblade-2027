@@ -53,7 +53,7 @@ const CONFIRMATIONS = [
   "我了解活動期間需自行保管個人財物",
 ];
 
-assert(api.FORM_ACTION === "https://docs.google.com/forms/d/e/1FAIpQLSdLSgOxdckjo5LT6SYVe5_s3rta-5D1y_MVfq0QslFiqB52nA/formResponse", "form action");
+assert(api.FORM_ACTION === "https://docs.google.com/forms/d/e/1FAIpQLScSh0KgIC6GEKhUUgnWL_rxKDvFbW1CngDpuYLqrE5xm6dFmg/formResponse", "form action");
 assert(html.includes(api.FORM_ACTION.replace("/formResponse", "/viewform")), "viewform link");
 assert(JSON.stringify(api.SESSIONS) === JSON.stringify(SESSIONS), "session options drifted");
 assert(JSON.stringify(api.CONFIRMATIONS) === JSON.stringify(CONFIRMATIONS), "confirmation options drifted");
