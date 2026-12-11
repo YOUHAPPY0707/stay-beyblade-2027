@@ -51,6 +51,7 @@
           <div class="page-links">
             <a href="../fees/">入場收費</a>
             <a href="../rules/">陀螺規則</a>
+            <button type="button" id="open-remittance">已報名？直接填寫匯款回報</button>
           </div>
         </div>
       </section>
@@ -185,16 +186,58 @@
       <div class="pay-box">
         <p class="pay-label">應付金額</p>
         <p class="pay-amount" id="pay-amount">—</p>
-        <button class="btn btn-ghost" id="copy-amount" type="button">複製金額</button>
+        <button class="btn btn-ghost" id="copy-amount" type="button" data-label="複製金額">複製金額</button>
+        <dl class="bank-list">
+          <div>
+            <dt>銀行</dt>
+            <dd>彰化銀行（代碼 009）西松分行</dd>
+          </div>
+          <div>
+            <dt>帳號</dt>
+            <dd>
+              <code>52410103038000</code>
+              <button class="btn btn-ghost" id="copy-account" type="button" data-copy="52410103038000" data-label="複製帳號">複製帳號</button>
+            </dd>
+          </div>
+          <div>
+            <dt>戶名</dt>
+            <dd>樂待親子股份有限公司</dd>
+          </div>
+        </dl>
       </div>
-      <p><a class="btn btn-gold btn-block btn-pay" href="https://core.newebpay.com/EPG/stay2018/AImNoa" target="_blank" rel="noopener noreferrer">前往藍新付款</a></p>
+      <section class="remit" id="remit">
+        <h3>匯款回報</h3>
+        <p class="fine">匯款完成後可直接在此回報對帳；如尚未匯款，可先截圖保存帳號，稍後回到本頁填寫。</p>
+        <form id="remit-form" novalidate>
+          <label class="field" for="remit-name">姓名 <i class="req">*</i>
+            <input id="remit-name" type="text" autocomplete="name" required>
+          </label>
+          <label class="field" for="remit-phone">電話 <i class="req">*</i>
+            <input id="remit-phone" type="tel" inputmode="tel" autocomplete="tel" required>
+          </label>
+          <label class="field" for="remit-last5">帳號後五碼 <i class="req">*</i>
+            <input id="remit-last5" type="text" inputmode="numeric" maxlength="5" autocomplete="off" required>
+          </label>
+          <label class="field" for="remit-file">匯款對帳截圖（選填）
+            <input id="remit-file" type="file" accept="image/*">
+          </label>
+          <div class="remit-file" id="remit-file-meta" hidden>
+            <img id="remit-preview" alt="匯款截圖預覽">
+            <span id="remit-filename"></span>
+            <button type="button" class="btn btn-ghost" id="remit-clear">移除</button>
+          </div>
+          <p class="field-error" id="remit-error" hidden></p>
+          <button class="btn btn-gold btn-block" id="remit-submit" type="submit">送出匯款回報</button>
+        </form>
+        <div class="remit-done card" id="remit-done" hidden>
+          <h3>已收到您的匯款回報！門市核對款項無誤後即完成報名。</h3>
+        </div>
+      </section>
       <ol class="pay-steps">
-        <li>在付款頁輸入上方金額（請勿更改）</li>
-        <li>填寫聯絡人姓名與報名時的同一支電話，方便對帳</li>
-        <li>付款後請保留付款紀錄</li>
+        <li>依上方應付金額匯款至指定帳戶（可點擊按鈕複製金額與帳號）。</li>
+        <li>匯款後可直接填寫上方「匯款回報」。如有問題，也可加入官方 LINE（@stay2018）詢問。</li>
+        <li>門市對帳確認無誤後即完成報名；報名以完成匯款為準。</li>
       </ol>
-      <p>報名以完成付款為準。</p>
-      <p>請先加入官方 line@stay2018，並主動私訊我們您的大名！填單後一周內未主動聯絡者視同報名失效.匯款後方才報名成功！</p>
       <ol id="success-summary"></ol>
       <p><a class="btn btn-line" href="https://line.me/R/ti/p/@stay2018" target="_blank" rel="noopener noreferrer">加入 LINE @stay2018</a></p>
       <button class="btn btn-ghost btn-block" id="success-back" type="button">返回修改（請勿重複送出已成功的報名）</button>
