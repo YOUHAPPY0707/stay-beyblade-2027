@@ -588,14 +588,14 @@
       root.querySelector("#signup").scrollIntoView({ behavior: "smooth", block: "start" });
     });
 
-    const copyBtn = root.querySelector("#copy-amount");
-    if (copyBtn) {
-      copyBtn.addEventListener("click", function () {
-        const value = copyBtn.dataset.amount || "";
+    root.querySelectorAll("[data-copy], #copy-amount").forEach(function (button) {
+      const label = button.dataset.label || button.textContent;
+      button.addEventListener("click", function () {
+        const value = button.id === "copy-amount" ? (button.dataset.amount || "") : (button.dataset.copy || "");
         if (!value) return;
         const done = function () {
-          copyBtn.textContent = "已複製";
-          setTimeout(function () { copyBtn.textContent = "複製金額"; }, 1600);
+          button.textContent = "已複製";
+          setTimeout(function () { button.textContent = label; }, 1600);
         };
         const fallbackCopy = function (text) {
           const area = document.createElement("textarea");
@@ -618,7 +618,7 @@
           done();
         }
       });
-    }
+    });
 
     refresh();
     fetchCapacity().then(function (rows) {

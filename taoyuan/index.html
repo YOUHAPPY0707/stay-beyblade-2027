@@ -186,16 +186,30 @@
       <div class="pay-box">
         <p class="pay-label">應付金額</p>
         <p class="pay-amount" id="pay-amount">—</p>
-        <button class="btn btn-ghost" id="copy-amount" type="button">複製金額</button>
+        <button class="btn btn-ghost" id="copy-amount" type="button" data-label="複製金額">複製金額</button>
+        <dl class="bank-list">
+          <div>
+            <dt>銀行</dt>
+            <dd>彰化銀行（代碼 009）西松分行</dd>
+          </div>
+          <div>
+            <dt>帳號</dt>
+            <dd>
+              <code>52410103038000</code>
+              <button class="btn btn-ghost" id="copy-account" type="button" data-copy="52410103038000" data-label="複製帳號">複製帳號</button>
+            </dd>
+          </div>
+          <div>
+            <dt>戶名</dt>
+            <dd>樂待親子股份有限公司</dd>
+          </div>
+        </dl>
       </div>
-      <p><a class="btn btn-gold btn-block btn-pay" href="https://core.newebpay.com/EPG/stay2018/AImNoa" target="_blank" rel="noopener noreferrer">前往藍新付款</a></p>
       <ol class="pay-steps">
-        <li>在付款頁輸入上方金額（請勿更改）</li>
-        <li>填寫聯絡人姓名與報名時的同一支電話，方便對帳</li>
-        <li>付款後請保留付款紀錄</li>
+        <li>依上方應付金額匯款至指定帳戶（可點擊按鈕複製金額與帳號）。</li>
+        <li>匯款後加入官方 LINE（@stay2022）並私訊提供：聯絡人姓名、電話、匯款帳號後五碼。</li>
+        <li>門市對帳確認無誤後即完成報名；報名以完成匯款為準。</li>
       </ol>
-      <p>報名以完成付款為準。</p>
-      <p>請先加入官方 line@stay2022，並主動私訊我們您的大名！填單後一周內未主動聯絡者視同報名失效.匯款後方才報名成功！</p>
       <ol id="success-summary"></ol>
       <p><a class="btn btn-line" href="https://lin.ee/I23cCGm" target="_blank" rel="noopener noreferrer">加入 LINE @stay2022</a></p>
       <button class="btn btn-ghost btn-block" id="success-back" type="button">返回修改（請勿重複送出已成功的報名）</button>
