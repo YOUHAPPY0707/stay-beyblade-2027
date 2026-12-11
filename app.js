@@ -62,8 +62,8 @@
 
   /* Published Google Sheet CSV for the 「名額」 tab. Leave empty until the URL is known. */
   const CAPACITY_CSV_URL = "";
-  /* Google Apps Script web app for 匯款回報. Leave empty until the /exec URL is deployed. */
-  const REMITTANCE_REPORT_URL = "";
+  /* Google Apps Script web app for 匯款回報. */
+  const REMITTANCE_REPORT_URL = "https://script.google.com/macros/s/AKfycbx6ynWgrk5roO1_-NYEQ6xhsj9e6Lj37Yx9AfzifOfSODI4RntjRIcnqwIEl9Wmmy-B/exec";
 
   const SESSION_KEYS = {
     "📅 台北賽區｜8場資格賽・第一場｜01/06（三）": "TPE-0106",
