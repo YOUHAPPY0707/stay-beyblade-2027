@@ -62,6 +62,8 @@
 
   /* Published Google Sheet CSV for the 「名額」 tab. Leave empty until the URL is known. */
   const CAPACITY_CSV_URL = "";
+  /* Google Apps Script web app for 匯款回報. Leave empty until the /exec URL is deployed. */
+  const REMITTANCE_REPORT_URL = "";
 
   const SESSION_KEYS = {
     "📅 台北賽區｜8場資格賽・第一場｜01/06（三）": "TPE-0106",
@@ -621,6 +623,7 @@
     });
 
     refresh();
+    bindRemittance(root);
     fetchCapacity().then(function (rows) {
       applyCapacity(root, rows);
     });
@@ -818,10 +821,210 @@
       copyBtn.disabled = payable === null;
       copyBtn.textContent = "複製金額";
     }
+    const remitName = root.querySelector("#remit-name");
+    const remitPhone = root.querySelector("#remit-phone");
+    if (remitName) remitName.value = String(state.contact || "").trim();
+    if (remitPhone) remitPhone.value = String(state.phone || "").trim();
+    box.dataset.session = state.sessions[0] || "";
+    box.dataset.amount = payable === null ? "" : String(payable);
+    const heading = box.querySelector("h2");
+    if (heading) heading.textContent = "表單已送出";
+    const summaryList = root.querySelector("#success-summary");
+    if (summaryList) summaryList.hidden = false;
+    const back = root.querySelector("#success-back");
+    if (back) back.textContent = "返回修改（請勿重複送出已成功的報名）";
+    resetRemitStatus(root);
     root.querySelector("#page").hidden = true;
     root.querySelector("#dock").hidden = true;
     box.hidden = false;
     window.scrollTo(0, 0);
+  }
+
+  function lineHandle(root) {
+    return (root.body && root.body.dataset.city) === "taoyuan" ? "@stay2022" : "@stay2018";
+  }
+
+  function remitFailText(root) {
+    return "匯款回報暫時無法送出，請再試一次，或改由官方 LINE " + lineHandle(root) + " 傳送帳號後五碼。";
+  }
+
+  function resetRemitStatus(root) {
+    const form = root.querySelector("#remit-form");
+    const done = root.querySelector("#remit-done");
+    const error = root.querySelector("#remit-error");
+    const button = root.querySelector("#remit-submit");
+    if (form) form.hidden = false;
+    if (done) done.hidden = true;
+    if (error) {
+      error.hidden = true;
+      error.textContent = "";
+    }
+    if (button) {
+      button.disabled = false;
+      button.textContent = "送出匯款回報";
+    }
+  }
+
+  function clearRemitFile(root) {
+    const input = root.querySelector("#remit-file");
+    const meta = root.querySelector("#remit-file-meta");
+    const preview = root.querySelector("#remit-preview");
+    if (preview && preview.dataset.url) {
+      URL.revokeObjectURL(preview.dataset.url);
+      delete preview.dataset.url;
+      preview.removeAttribute("src");
+    }
+    if (input) input.value = "";
+    if (meta) meta.hidden = true;
+  }
+
+  function compressImage(file) {
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onerror = function () { reject(new Error("讀取圖片失敗")); };
+      reader.onload = function () {
+        const img = new Image();
+        img.onerror = function () { reject(new Error("無法開啟圖片")); };
+        img.onload = function () {
+          const max = 1600;
+          const scale = Math.min(1, max / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+          resolve(dataUrl.indexOf(",") === -1 ? "" : dataUrl.slice(dataUrl.indexOf(",") + 1));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function openRemittance(root) {
+    const box = root.querySelector("#success");
+    if (!box) return;
+    resetRemitStatus(root);
+    clearRemitFile(root);
+    const name = root.querySelector("#remit-name");
+    const phone = root.querySelector("#remit-phone");
+    const last5 = root.querySelector("#remit-last5");
+    if (name) name.value = "";
+    if (phone) phone.value = "";
+    if (last5) last5.value = "";
+    box.dataset.session = "";
+    box.dataset.amount = "";
+    const amountEl = box.querySelector("#pay-amount");
+    const copyBtn = box.querySelector("#copy-amount");
+    if (amountEl) amountEl.textContent = "—";
+    if (copyBtn) {
+      copyBtn.dataset.amount = "";
+      copyBtn.disabled = true;
+      copyBtn.textContent = "複製金額";
+    }
+    const heading = box.querySelector("h2");
+    if (heading) heading.textContent = "匯款回報";
+    const summary = root.querySelector("#success-summary");
+    if (summary) summary.hidden = true;
+    const back = root.querySelector("#success-back");
+    if (back) back.textContent = "返回報名表";
+    root.querySelector("#page").hidden = true;
+    root.querySelector("#dock").hidden = true;
+    box.hidden = false;
+    window.scrollTo(0, 0);
+  }
+
+  function bindRemittance(root) {
+    const opener = root.querySelector("#open-remittance");
+    if (opener) opener.addEventListener("click", function () { openRemittance(root); });
+    const fileInput = root.querySelector("#remit-file");
+    const clearBtn = root.querySelector("#remit-clear");
+    if (fileInput) {
+      fileInput.addEventListener("change", function () {
+        const file = fileInput.files && fileInput.files[0];
+        const meta = root.querySelector("#remit-file-meta");
+        const preview = root.querySelector("#remit-preview");
+        const filename = root.querySelector("#remit-filename");
+        if (!file) {
+          clearRemitFile(root);
+          return;
+        }
+        if (preview && preview.dataset.url) URL.revokeObjectURL(preview.dataset.url);
+        const url = URL.createObjectURL(file);
+        if (preview) {
+          preview.src = url;
+          preview.dataset.url = url;
+        }
+        if (filename) filename.textContent = file.name;
+        if (meta) meta.hidden = false;
+      });
+    }
+    if (clearBtn) clearBtn.addEventListener("click", function () { clearRemitFile(root); });
+    const form = root.querySelector("#remit-form");
+    if (!form) return;
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      const name = root.querySelector("#remit-name").value.trim();
+      const phone = root.querySelector("#remit-phone").value.trim();
+      const last5 = root.querySelector("#remit-last5").value.trim();
+      const error = root.querySelector("#remit-error");
+      const button = root.querySelector("#remit-submit");
+      function fail(message) {
+        error.hidden = false;
+        error.textContent = message;
+        button.disabled = false;
+        button.textContent = "送出匯款回報";
+      }
+      if (!name || !phone) {
+        fail("請填寫姓名與電話。");
+        return;
+      }
+      if (!/^\d{5}$/.test(last5)) {
+        fail("帳號後五碼請輸入 5 位數字。");
+        return;
+      }
+      const url = String(REMITTANCE_REPORT_URL || "").trim();
+      if (!url) {
+        fail(remitFailText(root));
+        return;
+      }
+      button.disabled = true;
+      button.textContent = "傳送中...";
+      error.hidden = true;
+      const file = root.querySelector("#remit-file").files && root.querySelector("#remit-file").files[0];
+      const ready = file ? compressImage(file) : Promise.resolve("");
+      ready.then(function (fileBase64) {
+        const box = root.querySelector("#success");
+        const payload = {
+          venue: (root.body && root.body.dataset.city) === "taoyuan" ? "桃園" : "台北",
+          session: box.dataset.session || "",
+          amount: box.dataset.amount || "",
+          name: name,
+          phone: phone,
+          last5: last5,
+          mimeType: file ? "image/jpeg" : "",
+          fileBase64: fileBase64 || "",
+        };
+        return fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+        }).then(function (response) {
+          return response.text();
+        }).then(function (text) {
+          let data = {};
+          try { data = JSON.parse(text); } catch (e) { data = {}; }
+          if (!data || data.ok !== true) throw new Error("匯款回報未成功");
+          form.hidden = true;
+          root.querySelector("#remit-done").hidden = false;
+          button.disabled = false;
+          button.textContent = "送出匯款回報";
+        });
+      }).catch(function (err) {
+        console.error(err);
+        fail(remitFailText(root));
+      });
+    });
   }
 
   const api = {
@@ -830,6 +1033,7 @@
     SESSIONS: SESSIONS,
     SESSION_KEYS: SESSION_KEYS,
     CAPACITY_CSV_URL: CAPACITY_CSV_URL,
+    REMITTANCE_REPORT_URL: REMITTANCE_REPORT_URL,
     sessionKey: sessionKey,
     parseCapacityCsv: parseCapacityCsv,
     remainingFor: remainingFor,
